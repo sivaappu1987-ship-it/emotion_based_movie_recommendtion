@@ -30,3 +30,6 @@ database/moodflix.db
 # OS Files
 .DS_Store
 Thumbs.db
+
+# Scripts
+push.bat
