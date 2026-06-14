@@ -1,0 +1,296 @@
+{% extends 'layout.html' %}
+{% block head %}
+<!-- face-api.js – real browser-side face + emotion detection -->
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4 align-items-start justify-content-center">
+
+  <!-- Camera column -->
+  <div class="col-lg-7">
+    <div class="glass-card p-4">
+      <h2 class="fw-bold mb-1">🎭 Live Emotion Detection</h2>
+      <p style="color:#9ca3af;" class="mb-3">Point your face at the camera — we'll read your mood in seconds.</p>
+
+      <!-- Video + overlay -->
+      <div id="videoWrap">
+        <video id="video" autoplay muted playsinline></video>
+        <canvas id="overlay"></canvas>
+        <div class="scan-line" id="scanLine"></div>
+
+        <!-- Loading model overlay -->
+        <div id="modelLoader" style="
+          position:absolute;inset:0;background:rgba(10,10,20,.85);
+          display:flex;flex-direction:column;align-items:center;justify-content:center;
+          border-radius:20px;z-index:10;">
+          <div class="spinner-border mb-3" style="color:#a855f7;width:3rem;height:3rem;" role="status"></div>
+          <p style="color:#e2d9f3;font-weight:600;" id="loaderText">Loading AI models…</p>
+        </div>
+      </div>
+
+      <!-- Buttons -->
+      <div class="d-flex gap-3 mt-4">
+        <button id="startBtn" class="btn btn-primary btn-lg px-5 rounded-pill" disabled>
+          ▶ Start
+        </button>
+        <button id="stopBtn" class="btn btn-outline-purple btn-lg px-4 rounded-pill d-none">
+          ■ Stop
+        </button>
+        <button id="retryBtn" class="btn btn-outline-purple btn-lg px-4 rounded-pill d-none">
+          ↺ Retry
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status column -->
+  <div class="col-lg-5">
+    <div class="glass-card p-4">
+
+      <!-- Emotion display -->
+      <div class="text-center mb-4">
+        <span id="emojiDisplay" class="emoji-big">🙂</span>
+        <div id="emotionBadge" class="emotion-badge emotion-neutral mx-auto mt-2" style="width:fit-content;">
+          Waiting…
+        </div>
+        <div class="mt-2" style="color:#9ca3af;font-size:.85rem;" id="confidenceText">Confidence: --</div>
+      </div>
+
+      <!-- Progress ring -->
+      <div class="ring-wrap mb-4">
+        <svg width="120" height="120" viewBox="0 0 120 120">
+          <defs>
+            <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%"   stop-color="#a855f7"/>
+              <stop offset="100%" stop-color="#ec4899"/>
+            </linearGradient>
+          </defs>
+          <circle class="ring-bg"  cx="60" cy="60" r="50"/>
+          <circle class="ring-bar" cx="60" cy="60" r="50" id="ringBar"/>
+        </svg>
+        <div class="ring-label">
+          <span id="ringNum">0</span>
+          <small>/ <span id="ringMax">10</span> frames</small>
+        </div>
+      </div>
+
+      <!-- Step dots -->
+      <div class="text-center mb-3" id="stepDots">
+        <span class="step-dot me-1" id="dot0"></span>
+        <span class="step-dot me-1" id="dot1"></span>
+        <span class="step-dot me-1" id="dot2"></span>
+        <span class="step-dot me-1" id="dot3"></span>
+        <span class="step-dot me-1" id="dot4"></span>
+        <span class="step-dot me-1" id="dot5"></span>
+        <span class="step-dot me-1" id="dot6"></span>
+        <span class="step-dot me-1" id="dot7"></span>
+        <span class="step-dot me-1" id="dot8"></span>
+        <span class="step-dot"      id="dot9"></span>
+      </div>
+
+      <p id="statusMsg" class="text-center mb-0" style="color:#9ca3af;font-size:.9rem;">
+        Preparing AI models — please wait…
+      </p>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+// ── Config ──────────────────────────────────────────────
+const MAX_FRAMES = 10;
+const CAPTURE_MS = 800;   // ms between captures once stable
+const MODEL_URL  = 'https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights';
+
+// ── Emoji map ────────────────────────────────────────────
+const EMOJI = { happy:'😄', sad:'😢', angry:'😠', fearful:'😨', surprised:'😲', neutral:'😐', disgusted:'🤢' };
+const LABEL = { happy:'Happy', sad:'Sad', angry:'Angry', fearful:'Fear', surprised:'Surprise', neutral:'Neutral', disgusted:'Disgusted' };
+const ROUTE = { happy:'happy', sad:'sad', angry:'angry', fearful:'fear', surprised:'surprise', neutral:'neutral', disgusted:'angry' };
+
+// ── DOM refs ─────────────────────────────────────────────
+const video        = document.getElementById('video');
+const overlayC     = document.getElementById('overlay');
+const startBtn     = document.getElementById('startBtn');
+const stopBtn      = document.getElementById('stopBtn');
+const retryBtn     = document.getElementById('retryBtn');
+const emojiEl      = document.getElementById('emojiDisplay');
+const badgeEl      = document.getElementById('emotionBadge');
+const confEl       = document.getElementById('confidenceText');
+const statusEl     = document.getElementById('statusMsg');
+const ringBar      = document.getElementById('ringBar');
+const ringNum      = document.getElementById('ringNum');
+const modelLoader  = document.getElementById('modelLoader');
+const loaderText   = document.getElementById('loaderText');
+const videoWrap    = document.getElementById('videoWrap');
+const scanLine     = document.getElementById('scanLine');
+
+// ── State ────────────────────────────────────────────────
+let stream = null, captureTimer = null, frameIdx = 0, votes = {}, lastConf = 0;
+const RING_CIRC = 2 * Math.PI * 50; // 314
+
+// ── Load face-api models ─────────────────────────────────
+async function loadModels() {
+  loaderText.textContent = 'Loading AI models…';
+  await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+  loaderText.textContent = 'Loading expression model…';
+  await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL);
+  modelLoader.style.display = 'none';
+  startBtn.disabled = false;
+  statusEl.textContent = 'Models ready. Click ▶ Start to begin!';
+}
+
+// ── Camera ───────────────────────────────────────────────
+async function initCamera() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width:640, height:480, facingMode:'user' }, audio:false });
+    video.srcObject = stream;
+    await video.play();
+  } catch (e) {
+    statusEl.textContent = '⚠ Camera access denied. Please allow camera and reload.';
+    modelLoader.style.display = 'none';
+  }
+}
+
+// ── Draw face box on overlay canvas ─────────────────────
+function drawDetection(detection) {
+  const ctx = overlayC.getContext('2d');
+  overlayC.width  = video.videoWidth;
+  overlayC.height = video.videoHeight;
+  ctx.clearRect(0, 0, overlayC.width, overlayC.height);
+  if (!detection) return;
+
+  const { x, y, width, height } = detection.detection.box;
+  // mirror because video is CSS-mirrored
+  const mx = overlayC.width - x - width;
+
+  // Corner brackets instead of a plain rect — looks slick
+  const len = Math.min(width, height) * 0.22;
+  ctx.strokeStyle = '#a855f7';
+  ctx.lineWidth   = 3;
+  ctx.lineCap     = 'round';
+  const corners = [
+    [mx, y, len, 0, 0, len],
+    [mx+width, y, -len, 0, 0, len],
+    [mx, y+height, len, 0, 0, -len],
+    [mx+width, y+height, -len, 0, 0, -len]
+  ];
+  corners.forEach(([cx,cy,dx1,dy1,dx2,dy2]) => {
+    ctx.beginPath();
+    ctx.moveTo(cx+dx1, cy+dy1);
+    ctx.lineTo(cx, cy);
+    ctx.lineTo(cx+dx2, cy+dy2);
+    ctx.stroke();
+  });
+}
+
+// ── Update emotion display ───────────────────────────────
+function updateDisplay(emotion, conf) {
+  const emoji = EMOJI[emotion] || '🙂';
+  const label = LABEL[emotion] || emotion;
+  emojiEl.textContent = emoji;
+  emojiEl.style.animation = 'none';
+  void emojiEl.offsetWidth; // reflow to restart animation
+  emojiEl.style.animation  = '';
+
+  badgeEl.textContent  = label;
+  badgeEl.className    = `emotion-badge emotion-${ROUTE[emotion] || 'neutral'} mx-auto mt-2`;
+  confEl.textContent   = `Confidence: ${Math.round(conf)}%`;
+  lastConf = conf;
+}
+
+// ── Ring progress ─────────────────────────────────────────
+function setRing(n) {
+  const pct = n / MAX_FRAMES;
+  ringBar.style.strokeDashoffset = RING_CIRC * (1 - pct);
+  ringNum.textContent = n;
+  for (let i = 0; i < MAX_FRAMES; i++) {
+    const d = document.getElementById(`dot${i}`);
+    if (d) d.classList.toggle('active', i < n);
+  }
+}
+
+// ── Single frame capture ─────────────────────────────────
+async function captureFrame() {
+  if (frameIdx >= MAX_FRAMES) { finalizeEmotion(); return; }
+
+  const options = new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.4 });
+  const result  = await faceapi.detectSingleFace(video, options).withFaceExpressions();
+
+  if (result) {
+    drawDetection(result);
+    const exps   = result.expressions;
+    const top    = Object.entries(exps).sort((a,b) => b[1]-a[1])[0];
+    const [emotion, conf] = top;
+    votes[emotion] = (votes[emotion] || 0) + 1;
+    updateDisplay(emotion, conf * 100);
+    statusEl.textContent = `Analyzing… frame ${frameIdx+1} of ${MAX_FRAMES}`;
+  } else {
+    statusEl.textContent = `Frame ${frameIdx+1}: No face — look at the camera!`;
+  }
+
+  frameIdx++;
+  setRing(frameIdx);
+
+  if (frameIdx >= MAX_FRAMES) finalizeEmotion();
+}
+
+// ── Finalize ─────────────────────────────────────────────
+function finalizeEmotion() {
+  clearInterval(captureTimer); captureTimer = null;
+  videoWrap.classList.remove('scanning');
+
+  const sorted  = Object.entries(votes).sort((a,b) => b[1]-a[1]);
+  const final   = sorted.length ? sorted[0][0] : 'neutral';
+  const route   = ROUTE[final] || 'neutral';
+  const conf    = Math.round(lastConf);
+
+  updateDisplay(final, lastConf);
+  setRing(MAX_FRAMES);
+
+  statusEl.innerHTML = `<strong style="color:#a855f7;">✓ ${LABEL[final]}!</strong> Heading to your movie picks…`;
+  stopBtn.classList.add('d-none');
+  retryBtn.classList.remove('d-none');
+
+  setTimeout(() => {
+    window.location.href = `/recommendations?emotion=${encodeURIComponent(route)}&confidence=${encodeURIComponent(conf)}`;
+  }, 1800);
+}
+
+// ── Start / Stop ─────────────────────────────────────────
+function startDetection() {
+  if (!stream) { statusEl.textContent = 'Camera not ready.'; return; }
+  frameIdx = 0; votes = {}; lastConf = 0;
+  setRing(0);
+  drawDetection(null);
+  videoWrap.classList.add('scanning');
+  startBtn.classList.add('d-none');
+  stopBtn.classList.remove('d-none');
+  retryBtn.classList.add('d-none');
+  statusEl.textContent = 'Reading your expression…';
+  captureTimer = setInterval(captureFrame, CAPTURE_MS);
+}
+
+function stopDetection() {
+  clearInterval(captureTimer); captureTimer = null;
+  videoWrap.classList.remove('scanning');
+  startBtn.classList.remove('d-none');
+  stopBtn.classList.add('d-none');
+  retryBtn.classList.add('d-none');
+  statusEl.textContent = 'Stopped. Click ▶ Start to try again.';
+}
+
+// ── Events ───────────────────────────────────────────────
+startBtn.addEventListener('click', startDetection);
+stopBtn.addEventListener ('click', stopDetection);
+retryBtn.addEventListener('click', () => { stopDetection(); startDetection(); });
+
+// ── Boot ─────────────────────────────────────────────────
+(async () => {
+  await initCamera();
+  await loadModels();
+})();
+</script>
+{% endblock %}

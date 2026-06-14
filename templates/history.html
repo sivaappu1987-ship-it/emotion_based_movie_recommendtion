@@ -1,0 +1,78 @@
+{% extends 'layout.html' %}
+{% block content %}
+
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-start gap-3 mb-4">
+  <div>
+    <h2 class="fw-bold mb-1">📋 Emotion History</h2>
+    <p style="color:#9ca3af;">All your past mood detections in one place.</p>
+  </div>
+  <form class="d-flex flex-wrap gap-2 align-items-center" method="get" action="{{ url_for('history') }}">
+    <input class="form-control" name="date" type="date" value="{{ selected_date }}"
+           style="width:160px;" title="Filter by date">
+    <select class="form-select" name="emotion" style="width:160px;">
+      <option value="">All Emotions</option>
+      {% for opt in ['happy','sad','angry','fear','surprise','neutral'] %}
+      <option value="{{ opt }}" {% if selected_emotion == opt %}selected{% endif %}>
+        {{ opt | capitalize }}
+      </option>
+      {% endfor %}
+    </select>
+    <button class="btn btn-primary rounded-pill px-4">Filter</button>
+    {% if selected_emotion or selected_date %}
+    <a href="{{ url_for('history') }}" class="btn btn-outline-purple rounded-pill px-4">Clear</a>
+    {% endif %}
+  </form>
+</div>
+
+<div class="glass-card p-4">
+  {% if records %}
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Emotion</th>
+          <th>Confidence</th>
+          <th>Movie Recommended</th>
+          <th>Detected At</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td style="color:#6b7280;font-size:.85rem;">{{ r.id }}</td>
+          <td>
+            <span class="emotion-badge emotion-{{ r.emotion }}">
+              {% if r.emotion == 'happy' %}😄
+              {% elif r.emotion == 'sad' %}😢
+              {% elif r.emotion == 'angry' %}😠
+              {% elif r.emotion == 'fear' %}😨
+              {% elif r.emotion == 'surprise' %}😲
+              {% else %}😐{% endif %}
+              {{ r.emotion | capitalize }}
+            </span>
+          </td>
+          <td>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <div style="height:6px;width:80px;background:rgba(168,85,247,0.15);border-radius:3px;overflow:hidden;">
+                <div style="height:100%;width:{{ r.confidence }}%;background:linear-gradient(90deg,#a855f7,#ec4899);border-radius:3px;"></div>
+              </div>
+              <span style="font-size:.85rem;color:#9ca3af;">{{ r.confidence }}%</span>
+            </div>
+          </td>
+          <td style="color:#e2d9f3;">{{ r.movie_name }}</td>
+          <td style="color:#6b7280;font-size:.82rem;">{{ r.detected_at }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="text-center py-5">
+    <div style="font-size:3rem;">🎭</div>
+    <p class="mt-3" style="color:#9ca3af;">No history yet. <a href="{{ url_for('detect') }}" style="color:#a855f7;">Detect your first emotion →</a></p>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

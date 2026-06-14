@@ -1,0 +1,77 @@
+{% extends 'layout.html' %}
+{% block content %}
+
+<!-- Header -->
+<div class="text-center py-4">
+  <div style="font-size:3.5rem;">
+    {% if emotion == 'happy' %}😄
+    {% elif emotion == 'sad' %}😢
+    {% elif emotion == 'angry' %}😠
+    {% elif emotion == 'fear' %}😨
+    {% elif emotion == 'surprise' %}😲
+    {% else %}😐{% endif %}
+  </div>
+  <h1 class="fw-bold mt-2 mb-1">
+    You're feeling <span class="gradient-text">{{ emotion | capitalize }}</span>
+  </h1>
+  <p style="color:#9ca3af;">
+    Confidence: <strong style="color:#a855f7;">{{ confidence }}%</strong>
+    &nbsp;•&nbsp; Here are 5 movies picked just for your mood.
+  </p>
+  <a href="{{ url_for('detect') }}" class="btn btn-outline-purple rounded-pill px-4 mt-2">
+    ↺ Detect Again
+  </a>
+</div>
+
+<!-- Movie Grid -->
+<div class="row g-4 mt-2">
+  {% for movie in movies %}
+  <div class="col-sm-6 col-lg-4 col-xl-{% if loop.index <= 2 %}6{% else %}4{% endif %}">
+    <div class="movie-card glass-card h-100">
+      <img
+        src="{{ movie.poster if movie.poster and movie.poster != 'N/A' else 'https://placehold.co/400x600/1a0a2e/a855f7?text=No+Poster' }}"
+        alt="{{ movie.title }}"
+        loading="lazy"
+        onerror="this.src='https://placehold.co/400x600/1a0a2e/a855f7?text=No+Poster'">
+      <div class="overlay">
+        <div class="mb-2">
+          {% if movie.imdb_rating and movie.imdb_rating != 'N/A' %}
+          <span class="imdb-badge">⭐ {{ movie.imdb_rating }}</span>
+          {% endif %}
+          {% if movie.year and movie.year != 'N/A' %}
+          <span class="ms-2" style="color:#9ca3af;font-size:.8rem;">{{ movie.year }}</span>
+          {% endif %}
+        </div>
+        <h5 class="fw-bold mb-1" style="color:#f1f0ff;">{{ movie.title }}</h5>
+        {% if movie.genre and movie.genre != 'N/A' %}
+        <p style="color:#a855f7;font-size:.78rem;margin-bottom:6px;">{{ movie.genre }}</p>
+        {% endif %}
+        <p style="color:#cbd5e1;font-size:.8rem;line-height:1.4;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;">
+          {{ movie.plot }}
+        </p>
+        <a href="{{ movie.trailer_url }}" target="_blank" rel="noopener"
+           class="btn btn-primary btn-sm rounded-pill px-4 mt-2 w-100">
+          ▶ Watch Trailer
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+<!-- Mood Advice -->
+<div class="glass-card p-4 mt-5">
+  <h4 class="fw-bold mb-3">💡 Mood Suggestions</h4>
+  <div class="row g-3">
+    {% for item in advice %}
+    <div class="col-md-4">
+      <div class="d-flex align-items-start gap-2">
+        <span style="color:#a855f7;font-size:1.1rem;">→</span>
+        <span style="color:#cbd5e1;">{{ item }}</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+{% endblock %}

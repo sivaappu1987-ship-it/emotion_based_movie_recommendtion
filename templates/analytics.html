@@ -1,0 +1,118 @@
+{% extends 'layout.html' %}
+{% block content %}
+
+<h2 class="fw-bold mb-1">📊 Analytics</h2>
+<p style="color:#9ca3af;" class="mb-4">Your mood trends and detection stats at a glance.</p>
+
+<!-- Stat cards -->
+<div class="row g-4 mb-4">
+  <div class="col-md-4">
+    <div class="glass-card p-4 stat-card">
+      <p style="color:#9ca3af;font-size:.85rem;margin-bottom:4px;">TOTAL DETECTIONS</p>
+      <div class="stat-num">{{ total }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="glass-card p-4 stat-card">
+      <p style="color:#9ca3af;font-size:.85rem;margin-bottom:4px;">TOP EMOTION</p>
+      <div class="stat-num">
+        {% if distribution %}
+          {% set top = distribution | dictsort(by='value') | reverse | first %}
+          {% if top[0] == 'happy' %}😄{% elif top[0] == 'sad' %}😢{% elif top[0] == 'angry' %}😠{% elif top[0] == 'fear' %}😨{% elif top[0] == 'surprise' %}😲{% else %}😐{% endif %}
+        {% else %}—{% endif %}
+      </div>
+      <p style="color:#a855f7;font-size:.85rem;margin-top:4px;">
+        {% if distribution %}{{ (distribution | dictsort(by='value') | reverse | first)[0] | capitalize }}{% endif %}
+      </p>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="glass-card p-4 stat-card">
+      <p style="color:#9ca3af;font-size:.85rem;margin-bottom:4px;">EMOTIONS TRACKED</p>
+      <div class="stat-num">{{ distribution | length }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Charts row -->
+<div class="row g-4 mb-4">
+  <div class="col-md-5">
+    <div class="glass-card p-4 h-100">
+      <h5 class="fw-bold mb-3">Emotion Distribution</h5>
+      {% if total > 0 %}
+      <canvas id="distChart" height="260"></canvas>
+      {% else %}
+      <div class="text-center py-5" style="color:#9ca3af;">No data yet.</div>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-7">
+    <div class="glass-card p-4 h-100">
+      <h5 class="fw-bold mb-3">7-Day Mood Trend</h5>
+      {% if total > 0 %}
+      <canvas id="trendChart" height="260"></canvas>
+      {% else %}
+      <div class="text-center py-5" style="color:#9ca3af;">No data yet.</div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+{% if total > 0 %}
+<script>
+const DIST  = {{ distribution | tojson | safe }};
+const TREND = {{ trend | tojson | safe }};
+
+const COLORS = ['#a855f7','#ec4899','#f97316','#38bdf8','#fbbf24','#4ade80'];
+
+// Donut chart
+new Chart(document.getElementById('distChart'), {
+  type: 'doughnut',
+  data: {
+    labels: Object.keys(DIST).map(e => e.charAt(0).toUpperCase()+e.slice(1)),
+    datasets: [{ data: Object.values(DIST), backgroundColor: COLORS,
+                 borderColor: 'rgba(10,10,20,0.6)', borderWidth: 3, hoverOffset: 8 }]
+  },
+  options: {
+    cutout: '62%',
+    plugins: {
+      legend: { position:'bottom', labels: { color:'#cbd5e1', padding:16, font:{size:12} } }
+    }
+  }
+});
+
+// Line trend chart
+const labels = TREND.labels;
+const series = TREND.series;
+new Chart(document.getElementById('trendChart'), {
+  type: 'line',
+  data: {
+    labels,
+    datasets: Object.entries(series).map(([emotion, values], i) => ({
+      label: emotion.charAt(0).toUpperCase() + emotion.slice(1),
+      data: values,
+      borderColor: COLORS[i % COLORS.length],
+      backgroundColor: COLORS[i % COLORS.length] + '18',
+      tension: 0.4,
+      fill: true,
+      pointRadius: 4,
+      pointHoverRadius: 6,
+      borderWidth: 2
+    }))
+  },
+  options: {
+    scales: {
+      x: { ticks: { color:'#9ca3af' }, grid: { color:'rgba(255,255,255,0.04)' } },
+      y: { beginAtZero:true, ticks: { color:'#9ca3af', stepSize:1 }, grid: { color:'rgba(255,255,255,0.04)' } }
+    },
+    plugins: {
+      legend: { labels: { color:'#cbd5e1', font:{size:12} } }
+    }
+  }
+});
+</script>
+{% endif %}
+{% endblock %}

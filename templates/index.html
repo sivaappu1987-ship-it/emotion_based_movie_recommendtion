@@ -1,0 +1,81 @@
+{% extends 'layout.html' %}
+{% block content %}
+
+<!-- Hero -->
+<section class="py-5">
+  <div class="row align-items-center g-5">
+    <div class="col-lg-6">
+      <span class="badge rounded-pill px-3 py-2 mb-3" style="background:rgba(168,85,247,0.15);color:#a855f7;border:1px solid rgba(168,85,247,0.3);">✨ AI-Powered</span>
+      <h1 class="display-4 fw-800 lh-1 mb-3">
+        Know your mood.<br>
+        <span class="gradient-text">Watch the right film.</span>
+      </h1>
+      <p class="fs-5 mb-4" style="color:#9ca3af;max-width:460px;">
+        MoodFlix reads your facial expression and instantly recommends movies that match how you feel — powered by real AI, no account needed.
+      </p>
+      <a href="{{ url_for('detect') }}" class="btn btn-primary btn-lg px-5 py-3 rounded-pill">
+        Detect My Mood →
+      </a>
+    </div>
+    <div class="col-lg-6">
+      <div class="glass-card p-3">
+        <img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?auto=format&fit=crop&w=900&q=80"
+             alt="Cinema" class="img-fluid rounded-3 w-100" style="aspect-ratio:16/9;object-fit:cover;">
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Emotion tiles -->
+<section class="py-5">
+  <h2 class="fw-bold text-center mb-2">6 Emotions, Instant Picks</h2>
+  <p class="text-center mb-4" style="color:#9ca3af;">Each emotion maps to a curated movie collection.</p>
+  <div class="row g-3 justify-content-center">
+    {% set tiles = [
+      ('😄','Happy','#22c55e'),
+      ('😢','Sad','#38bdf8'),
+      ('😠','Angry','#f87171'),
+      ('😨','Fear','#fb923c'),
+      ('😲','Surprise','#fbbf24'),
+      ('😐','Neutral','#94a3b8')
+    ] %}
+    {% for emoji, label, color in tiles %}
+    <div class="col-4 col-md-2">
+      <div class="glass-card p-3 text-center h-100" style="border-color:{{ color }}22;">
+        <div style="font-size:2rem;">{{ emoji }}</div>
+        <div class="fw-600 mt-1" style="color:{{ color }};font-size:.85rem;">{{ label }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+
+<!-- How it works -->
+<section class="py-5">
+  <h2 class="fw-bold text-center mb-4">How it works</h2>
+  <div class="row g-4">
+    <div class="col-md-4">
+      <div class="glass-card p-4 h-100">
+        <div class="fs-2 mb-3">📷</div>
+        <h5 class="fw-bold">1. Open Camera</h5>
+        <p style="color:#9ca3af;">Click <em>Detect My Mood</em> and allow camera access in your browser.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="glass-card p-4 h-100">
+        <div class="fs-2 mb-3">🧠</div>
+        <h5 class="fw-bold">2. AI Reads Your Face</h5>
+        <p style="color:#9ca3af;">The model analyzes 10 frames and picks your dominant emotion with confidence scoring.</p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="glass-card p-4 h-100">
+        <div class="fs-2 mb-3">🎬</div>
+        <h5 class="fw-bold">3. Get Your Movies</h5>
+        <p style="color:#9ca3af;">Instantly see 5 handpicked movies with posters, ratings, and trailer links.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+{% endblock %}

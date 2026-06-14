@@ -1,0 +1,244 @@
+/* ── MoodFlix AI – Vibrant Theme ── */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+:root {
+  --brand-1: #a855f7;
+  --brand-2: #ec4899;
+  --brand-3: #f97316;
+  --accent:  #06b6d4;
+  --bg:      #0a0a0f;
+  --surface: rgba(18, 12, 35, 0.82);
+  --border:  rgba(168, 85, 247, 0.18);
+  --text:    #f1f0ff;
+  --muted:   #9ca3af;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+
+/* ── Base ── */
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  background: var(--bg);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 20% -10%, rgba(168,85,247,0.22), transparent),
+    radial-gradient(ellipse 60% 40% at 80% 110%, rgba(236,72,153,0.18), transparent),
+    radial-gradient(ellipse 50% 30% at 50% 50%,  rgba(249,115,22,0.06), transparent);
+  min-height: 100vh;
+  color: var(--text);
+}
+
+/* ── Navbar ── */
+.navbar {
+  background: rgba(10, 10, 20, 0.85) !important;
+  backdrop-filter: blur(20px);
+  border-bottom: 1px solid var(--border);
+}
+.navbar-brand {
+  font-size: 1.35rem;
+  font-weight: 800;
+  background: linear-gradient(90deg, var(--brand-1), var(--brand-2), var(--brand-3));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.nav-link {
+  color: var(--muted) !important;
+  font-weight: 500;
+  transition: color .2s;
+}
+.nav-link:hover, .nav-link.active { color: var(--brand-1) !important; }
+
+/* ── Glass Card ── */
+.glass-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  transition: transform .2s, border-color .2s;
+}
+.glass-card:hover { border-color: rgba(168,85,247,0.35); }
+
+/* ── Gradient Buttons ── */
+.btn-primary, .btn-glow {
+  background: linear-gradient(135deg, var(--brand-1), var(--brand-2));
+  border: none;
+  font-weight: 600;
+  letter-spacing: .02em;
+  box-shadow: 0 0 20px rgba(168,85,247,0.35);
+  transition: box-shadow .2s, transform .15s;
+}
+.btn-primary:hover, .btn-glow:hover {
+  box-shadow: 0 0 32px rgba(236,72,153,0.55);
+  transform: translateY(-1px);
+}
+.btn-outline-purple {
+  border: 1.5px solid var(--brand-1);
+  color: var(--brand-1);
+  background: transparent;
+  font-weight: 600;
+  transition: all .2s;
+}
+.btn-outline-purple:hover {
+  background: var(--brand-1);
+  color: #fff;
+  box-shadow: 0 0 18px rgba(168,85,247,0.4);
+}
+
+/* ── Emotion Badge ── */
+.emotion-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 1rem;
+  text-transform: capitalize;
+}
+.emotion-happy    { background: rgba(34,197,94,.15);  color: #4ade80; border:1px solid rgba(34,197,94,.3); }
+.emotion-sad      { background: rgba(56,189,248,.15);  color: #7dd3fc; border:1px solid rgba(56,189,248,.3); }
+.emotion-angry    { background: rgba(239,68,68,.15);  color: #f87171; border:1px solid rgba(239,68,68,.3); }
+.emotion-fear     { background: rgba(249,115,22,.15); color: #fb923c; border:1px solid rgba(249,115,22,.3); }
+.emotion-surprise { background: rgba(234,179,8,.15);  color: #fbbf24; border:1px solid rgba(234,179,8,.3); }
+.emotion-neutral  { background: rgba(148,163,184,.12);color: #cbd5e1; border:1px solid rgba(148,163,184,.2); }
+
+/* ── Progress Ring ── */
+.ring-wrap { position: relative; width: 120px; height: 120px; margin: 0 auto; }
+.ring-wrap svg { transform: rotate(-90deg); }
+.ring-bg  { fill: none; stroke: rgba(168,85,247,0.12); stroke-width: 8; }
+.ring-bar { fill: none; stroke: url(#ringGrad); stroke-width: 8; stroke-linecap: round;
+            stroke-dasharray: 314; stroke-dashoffset: 314; transition: stroke-dashoffset .5s ease; }
+.ring-label {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  font-weight: 700; font-size: 1.4rem; line-height: 1;
+}
+.ring-label small { font-size: .65rem; color: var(--muted); font-weight: 400; }
+
+/* ── Detect Page ── */
+#videoWrap {
+  position: relative;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #000;
+  aspect-ratio: 4/3;
+}
+#video { width: 100%; height: 100%; object-fit: cover; display: block; transform: scaleX(-1); }
+#overlay { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.scan-line {
+  position: absolute; left: 0; width: 100%; height: 2px;
+  background: linear-gradient(90deg, transparent, var(--brand-1), var(--brand-2), transparent);
+  animation: scan 2s linear infinite;
+  opacity: 0;
+  pointer-events: none;
+}
+.scanning .scan-line { opacity: 1; }
+@keyframes scan {
+  0%   { top: 0%; }
+  100% { top: 100%; }
+}
+
+/* ── Emotion Emoji Pulse ── */
+.emoji-big {
+  font-size: 3.5rem;
+  display: block;
+  text-align: center;
+  animation: emoPulse .6s ease;
+}
+@keyframes emoPulse {
+  0%   { transform: scale(0.6); opacity: 0; }
+  60%  { transform: scale(1.15); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* ── Step indicator ── */
+.step-dot {
+  width: 10px; height: 10px; border-radius: 50%;
+  background: rgba(168,85,247,0.25);
+  display: inline-block;
+  transition: background .3s;
+}
+.step-dot.active { background: var(--brand-1); box-shadow: 0 0 8px var(--brand-1); }
+
+/* ── Movie Card ── */
+.movie-card {
+  border-radius: 20px;
+  overflow: hidden;
+  position: relative;
+  transition: transform .25s, box-shadow .25s;
+}
+.movie-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 16px 40px rgba(168,85,247,0.25);
+}
+.movie-card img {
+  width: 100%; aspect-ratio: 2/3; object-fit: cover; display: block;
+}
+.movie-card .overlay {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  padding: 60px 16px 16px;
+  background: linear-gradient(transparent, rgba(10,10,20,0.97));
+}
+.imdb-badge {
+  background: #f5c518; color: #000;
+  font-weight: 700; font-size: .75rem;
+  padding: 2px 8px; border-radius: 4px;
+  display: inline-block;
+}
+
+/* ── Table ── */
+.table { --bs-table-bg: transparent; color: var(--text); }
+.table thead th {
+  border-bottom: 1px solid var(--border);
+  color: var(--brand-1); font-weight: 600; font-size: .8rem;
+  text-transform: uppercase; letter-spacing: .06em;
+}
+.table tbody tr { border-bottom: 1px solid rgba(255,255,255,0.04); transition: background .15s; }
+.table tbody tr:hover { background: rgba(168,85,247,0.06); }
+
+/* ── Form controls ── */
+.form-control, .form-select {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: 12px;
+}
+.form-control:focus, .form-select:focus {
+  background: rgba(168,85,247,0.08);
+  border-color: var(--brand-1);
+  color: var(--text);
+  box-shadow: 0 0 0 3px rgba(168,85,247,0.2);
+}
+.form-select option { background: #1a0a2e; }
+
+/* ── Hero gradient text ── */
+.gradient-text {
+  background: linear-gradient(90deg, var(--brand-1), var(--brand-2), var(--brand-3));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* ── Stat card ── */
+.stat-card { text-align: center; }
+.stat-card .stat-num {
+  font-size: 2.8rem; font-weight: 800;
+  background: linear-gradient(135deg, var(--brand-1), var(--brand-2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+
+/* ── Footer ── */
+footer { border-top: 1px solid var(--border); color: var(--muted); }
+
+/* ── Misc ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(168,85,247,0.3); border-radius: 3px; }
+
+@media (max-width: 768px) {
+  .glass-card { border-radius: 18px; }
+  .movie-card img { aspect-ratio: 16/10; }
+}
